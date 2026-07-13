@@ -7,225 +7,777 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
-            --bg: #1a1a2e; --text: #ffffff; --hint: #a0a0b0;
-            --link: #6c5ce7; --card: #16213e; --star: #ffd700;
-            --positive: #2ecc71; --negative: #e74c3c; --neutral: #f39c12;
+            --bg: #0f0f1a;
+            --surface: #1a1a2e;
+            --card: #1e1e36;
+            --text: #ffffff;
+            --text-secondary: #a0a0b8;
+            --accent: #7c5cfc;
+            --accent-light: #9b7fff;
+            --star: #ffd700;
+            --positive: #2ecc71;
+            --negative: #e74c3c;
+            --warning: #f39c12;
+            --border: #2a2a45;
         }
+        
         * { margin: 0; padding: 0; box-sizing: border-box; }
+        
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            background: var(--bg); color: var(--text); padding: 16px; line-height: 1.5;
-            max-width: 600px; margin: 0 auto;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
         }
         
-        /* Заголовок */
-        .header { text-align: center; margin-bottom: 16px; }
-        .header h1 { font-size: 22px; color: var(--link); }
-        
-        /* Поиск */
-        .search-box {
-            display: flex; gap: 8px; margin-bottom: 16px;
+        .app {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 16px;
         }
+        
+        /* ===== HEADER ===== */
+        .header {
+            text-align: center;
+            padding: 24px 0 16px;
+            position: relative;
+        }
+        
+        .logo {
+            font-size: 36px;
+            margin-bottom: 4px;
+        }
+        
+        .header h1 {
+            font-size: 26px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent-light), #ff6b9d);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .header .subtitle {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+        
+        /* ===== STATS BAR ===== */
+        .stats-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-mini {
+            flex: 1;
+            background: var(--surface);
+            border-radius: 14px;
+            padding: 14px 12px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+        
+        .stat-mini .value {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--accent-light);
+        }
+        
+        .stat-mini .label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+        
+        /* ===== SEARCH ===== */
+        .search-container {
+            position: relative;
+            margin-bottom: 16px;
+        }
+        
         .search-input {
-            flex: 1; padding: 12px 16px; border-radius: 12px; border: none;
-            background: var(--card); color: var(--text); font-size: 14px;
+            width: 100%;
+            padding: 14px 48px 14px 18px;
+            border-radius: 16px;
+            border: 2px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            font-size: 15px;
             outline: none;
+            transition: all 0.3s ease;
         }
-        .search-input::placeholder { color: var(--hint); }
-        .search-btn {
-            padding: 12px 16px; border-radius: 12px; border: none;
-            background: var(--link); color: #fff; font-size: 14px; cursor: pointer;
+        
+        .search-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px rgba(124, 92, 252, 0.1);
+        }
+        
+        .search-input::placeholder { color: var(--text-secondary); }
+        
+        .search-icon {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 20px;
+            color: var(--text-secondary);
+        }
+        
+        .search-clear {
+            position: absolute;
+            right: 44px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 18px;
+            display: none;
+            padding: 4px;
+        }
+        
+        .search-clear.visible { display: block; }
+        
+        /* ===== CATEGORIES ===== */
+        .categories-scroll {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+            padding: 4px 0;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .categories-scroll::-webkit-scrollbar { display: none; }
+        
+        .cat-chip {
+            padding: 10px 18px;
+            border-radius: 25px;
+            border: 1.5px solid var(--border);
+            background: var(--surface);
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 500;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            flex-shrink: 0;
+            user-select: none;
+        }
+        
+        .cat-chip:hover {
+            border-color: var(--accent);
+            color: var(--text);
+        }
+        
+        .cat-chip.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(124, 92, 252, 0.3);
+        }
+        
+        /* ===== RESULTS HEADER ===== */
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .results-count {
+            font-size: 14px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+        
+        .results-count span {
+            color: var(--accent-light);
+            font-weight: 700;
+        }
+        
+        .sort-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 13px;
+            cursor: pointer;
+            padding: 6px 12px;
+            border-radius: 10px;
+            transition: all 0.2s;
+        }
+        
+        .sort-btn:hover { background: var(--surface); }
+        
+        /* ===== SELLER CARD ===== */
+        .seller-card {
+            background: var(--card);
+            border-radius: 18px;
+            padding: 18px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .seller-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(180deg, var(--accent), transparent);
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+        
+        .seller-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+        
+        .seller-card:hover::before { opacity: 1; }
+        
+        .seller-card:active {
+            transform: scale(0.98);
+        }
+        
+        .seller-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        
+        .seller-info { flex: 1; }
+        
+        .seller-name {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+        
+        .seller-username {
+            font-size: 13px;
+            color: var(--accent-light);
+            margin-bottom: 8px;
+        }
+        
+        .seller-tier {
+            font-size: 10px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            flex-shrink: 0;
+        }
+        
+        .tier-free { background: rgba(160, 160, 184, 0.15); color: #a0a0b8; }
+        .tier-pro { background: rgba(124, 92, 252, 0.2); color: #9b7fff; }
+        .tier-business { background: rgba(255, 215, 0, 0.2); color: #ffd700; }
+        
+        .seller-rating-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        
+        .seller-stars {
+            color: var(--star);
+            font-size: 15px;
+            letter-spacing: 1px;
+        }
+        
+        .seller-rating-num {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--star);
+        }
+        
+        .seller-stats-row {
+            display: flex;
+            gap: 16px;
+        }
+        
+        .seller-stat {
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .seller-stat .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        
+        .dot-green { background: var(--positive); }
+        .dot-purple { background: var(--accent); }
+        
+        .seller-category-tag {
+            display: inline-block;
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            background: rgba(124, 92, 252, 0.1);
+            color: var(--accent-light);
+            margin-top: 10px;
+        }
+        
+        /* ===== LOADING ===== */
+        .loading-container {
+            text-align: center;
+            padding: 60px 20px;
+        }
+        
+        .spinner {
+            width: 44px;
+            height: 44px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            margin: 0 auto 16px;
+        }
+        
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        .loading-text {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+        
+        /* ===== LOAD MORE ===== */
+        .load-more-btn {
+            width: 100%;
+            padding: 14px;
+            border-radius: 14px;
+            border: 2px dashed var(--border);
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 4px;
+        }
+        
+        .load-more-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent-light);
+            background: rgba(124, 92, 252, 0.05);
+        }
+        
+        /* ===== EMPTY STATE ===== */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+        }
+        
+        .empty-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .empty-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        
+        .empty-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        
+        /* ===== SELLER PAGE ===== */
+        .back-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-bottom: 20px;
+            transition: all 0.2s;
+        }
+        
+        .back-button:hover {
+            border-color: var(--accent);
+            background: var(--card);
+        }
+        
+        .profile-card {
+            background: var(--card);
+            border-radius: 20px;
+            padding: 24px;
+            text-align: center;
+            border: 1px solid var(--border);
+            margin-bottom: 20px;
+        }
+        
+        .profile-tier {
+            display: inline-block;
+            font-size: 11px;
+            padding: 5px 14px;
+            border-radius: 15px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin-bottom: 16px;
+        }
+        
+        .rating-big {
+            font-size: 64px;
+            font-weight: 800;
+            color: var(--star);
+            line-height: 1;
+        }
+        
+        .rating-stars-big {
+            font-size: 26px;
+            color: var(--star);
+            letter-spacing: 3px;
+            margin: 8px 0;
+        }
+        
+        .rating-based {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        
+        .profile-stats {
+            display: flex;
+            justify-content: center;
+            gap: 32px;
+            margin-top: 20px;
+        }
+        
+        .profile-stat {
+            text-align: center;
+        }
+        
+        .profile-stat .val {
+            font-size: 22px;
+            font-weight: 700;
+        }
+        
+        .profile-stat .lbl {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+        
+        /* ===== REVIEW CARD ===== */
+        .review-card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 10px;
+            border: 1px solid var(--border);
+            transition: all 0.2s;
+        }
+        
+        .review-card.suspicious {
+            opacity: 0.7;
+            border-color: rgba(231, 76, 60, 0.3);
+            background: rgba(231, 76, 60, 0.03);
+        }
+        
+        .review-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .review-author {
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        .review-badge {
+            font-size: 10px;
+            padding: 3px 10px;
+            border-radius: 10px;
             font-weight: 600;
         }
         
-        /* Категории */
-        .categories {
-            display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto;
-            padding-bottom: 4px; -webkit-overflow-scrolling: touch;
-        }
-        .categories::-webkit-scrollbar { display: none; }
-        .cat-btn {
-            padding: 8px 14px; border-radius: 20px; border: none;
-            background: var(--card); color: var(--hint); font-size: 13px;
-            white-space: nowrap; cursor: pointer; transition: all 0.2s;
-            flex-shrink: 0;
-        }
-        .cat-btn.active { background: var(--link); color: #fff; }
+        .badge-verified { background: rgba(46, 204, 113, 0.15); color: var(--positive); }
+        .badge-pending { background: rgba(160, 160, 184, 0.15); color: #a0a0b8; }
         
-        /* Счётчик */
-        .results-count {
-            font-size: 13px; color: var(--hint); margin-bottom: 12px;
+        .review-stars-row {
+            color: var(--star);
+            font-size: 14px;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
         }
         
-        /* Карточка продавца */
-        .seller-card {
-            background: var(--card); border-radius: 16px; padding: 16px;
-            margin-bottom: 12px; cursor: pointer; transition: transform 0.2s;
-        }
-        .seller-card:active { transform: scale(0.98); }
-        .seller-top { display: flex; justify-content: space-between; align-items: flex-start; }
-        .seller-name { font-weight: 600; font-size: 15px; }
-        .seller-username { font-size: 12px; color: var(--link); }
-        .seller-rating { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
-        .seller-stars { color: var(--star); font-size: 14px; }
-        .seller-rating-num { font-weight: bold; font-size: 14px; }
-        .seller-stats { display: flex; gap: 16px; margin-top: 8px; font-size: 12px; color: var(--hint); }
-        .seller-category {
-            display: inline-block; font-size: 10px; padding: 2px 8px;
-            border-radius: 10px; background: var(--link); color: #fff;
-            margin-top: 6px;
-        }
-        .seller-tier {
-            font-size: 10px; padding: 3px 8px; border-radius: 10px; font-weight: 600;
-        }
-        .tier-free { background: #a0a0b020; color: #a0a0b0; }
-        .tier-pro { background: #6c5ce720; color: #6c5ce7; }
-        .tier-business { background: #ffd70020; color: #ffd700; }
-        
-        /* Загрузка */
-        .loading { text-align: center; padding: 40px; color: var(--hint); }
-        .spinner {
-            display: inline-block; width: 30px; height: 30px;
-            border: 3px solid var(--hint); border-top-color: var(--link);
-            border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 10px;
-        }
-        @keyframes spin { to { transform: rotate(360deg); } }
-        
-        /* Кнопка "Показать ещё" */
-        .load-more {
-            width: 100%; padding: 14px; border-radius: 12px; border: 2px dashed var(--hint);
-            background: transparent; color: var(--hint); font-size: 14px;
-            cursor: pointer; margin-top: 8px;
+        .review-text {
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 10px;
         }
         
-        /* Пусто */
-        .empty { text-align: center; padding: 40px; color: var(--hint); }
-        .empty-icon { font-size: 48px; margin-bottom: 12px; }
+        .review-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
         
-        /* Навигация */
+        .review-date {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+        
+        .sentiment-badge {
+            font-size: 10px;
+            padding: 3px 10px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+        
+        .sentiment-positive { background: rgba(46, 204, 113, 0.15); color: var(--positive); }
+        .sentiment-negative { background: rgba(231, 76, 60, 0.15); color: var(--negative); }
+        .sentiment-neutral { background: rgba(243, 156, 18, 0.15); color: var(--warning); }
+        
+        /* ===== NAVIGATION ===== */
         .nav-bar {
-            display: flex; gap: 8px; margin-bottom: 16px;
-            position: sticky; top: 0; background: var(--bg); padding: 8px 0; z-index: 10;
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 4px;
         }
+        
         .nav-btn {
-            flex: 1; padding: 10px; text-align: center; border-radius: 10px;
-            font-size: 14px; font-weight: 600; cursor: pointer;
-            background: var(--card); color: var(--hint);
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            border-radius: 13px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: var(--text-secondary);
+            border: none;
+            background: transparent;
         }
-        .nav-btn.active { background: var(--link); color: #fff; }
         
-        /* Модальное окно */
-        .modal-overlay {
-            display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.7); z-index: 100; justify-content: center;
-            align-items: center; padding: 20px;
+        .nav-btn.active {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(124, 92, 252, 0.3);
         }
-        .modal-overlay.show { display: flex; }
-        .modal {
-            background: var(--bg); border-radius: 16px; padding: 20px;
-            width: 100%; max-width: 400px; max-height: 80vh; overflow-y: auto;
-        }
-        .modal h2 { font-size: 18px; margin-bottom: 16px; text-align: center; }
-        .modal label { display: block; font-size: 13px; color: var(--hint); margin-bottom: 4px; }
-        .modal input, .modal select {
-            width: 100%; padding: 12px; border-radius: 10px; border: none;
-            background: var(--card); color: var(--text); font-size: 14px;
-            margin-bottom: 12px; outline: none;
-        }
-        .modal button {
-            width: 100%; padding: 14px; border-radius: 12px; border: none;
-            font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 8px;
-        }
-        .btn-primary { background: var(--link); color: #fff; }
-        .btn-secondary { background: var(--card); color: var(--hint); }
         
-        /* Страница продавца */
-        .back-btn {
-            background: none; border: none; color: var(--link); font-size: 16px;
-            cursor: pointer; padding: 8px 0; margin-bottom: 12px;
+        /* ===== FILTER TABS ===== */
+        .filter-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 16px;
         }
-        .rating-big { font-size: 52px; font-weight: bold; text-align: center; color: var(--star); }
-        .stars-row { text-align: center; font-size: 22px; color: var(--star); margin: 6px 0; }
-        .stats-row { display: flex; justify-content: space-around; margin: 16px 0; }
-        .stat-item { text-align: center; }
-        .stat-value { font-size: 18px; font-weight: bold; }
-        .stat-label { font-size: 11px; color: var(--hint); }
-        .review-card {
-            background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 10px;
+        
+        .filter-tab {
+            flex: 1;
+            padding: 8px;
+            text-align: center;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            background: var(--surface);
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+            transition: all 0.2s;
         }
-        .review-top { display: flex; justify-content: space-between; align-items: center; }
-        .review-author { font-weight: 500; font-size: 14px; }
-        .badge { font-size: 10px; padding: 3px 8px; border-radius: 10px; }
-        .badge-ok { background: #2ecc7120; color: var(--positive); }
-        .badge-no { background: #e74c3c20; color: var(--negative); }
-        .review-stars { color: var(--star); font-size: 13px; margin: 4px 0; }
-        .review-text { font-size: 13px; margin: 6px 0; }
-        .review-date { font-size: 10px; color: var(--hint); }
-        .sentiment-tag { display: inline-block; font-size: 10px; padding: 3px 8px; border-radius: 10px; }
-        .tag-pos { background: #2ecc7120; color: var(--positive); }
-        .tag-neu { background: #f39c1220; color: var(--neutral); }
-        .tag-neg { background: #e74c3c20; color: var(--negative); }
+        
+        .filter-tab.active {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+        
+        /* ===== ADD PAGE ===== */
+        .add-page {
+            text-align: center;
+            padding: 40px 20px;
+        }
+        
+        .add-icon {
+            font-size: 72px;
+            margin-bottom: 20px;
+        }
+        
+        .add-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        
+        .add-desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 14px 28px;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            text-decoration: none;
+        }
+        
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 6px 20px rgba(124, 92, 252, 0.3);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(124, 92, 252, 0.4);
+        }
+        
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--border);
+            color: var(--text);
+        }
+        
+        .btn-outline:hover {
+            border-color: var(--accent);
+        }
+        
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 280px;
+            margin: 0 auto;
+        }
+        
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+        
+        /* ===== PULSE ANIMATION ===== */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .pulse { animation: pulse 2s ease-in-out infinite; }
     </style>
 </head>
 <body>
-    <!-- Навигация -->
-    <div class="nav-bar">
-        <div class="nav-btn active" onclick="showCatalog()" id="navCatalog">🏪 Каталог</div>
-        <div class="nav-btn" onclick="showAddShop()" id="navAdd">➕ Добавить</div>
-    </div>
-    
-    <!-- СТРАНИЦА КАТАЛОГА -->
-    <div id="pageCatalog">
-        <!-- Поиск -->
-        <div class="search-box">
-            <input type="text" class="search-input" id="searchInput" placeholder="Поиск по названию или @username..." oninput="onSearch()">
-            <button class="search-btn" onclick="doSearch()">🔍</button>
+    <div class="app">
+        <!-- HEADER -->
+        <div class="header">
+            <div class="logo">🛡️</div>
+            <h1>TrustGram</h1>
+            <div class="subtitle">Честные отзывы от реальных покупателей</div>
         </div>
         
-        <!-- Категории -->
-        <div class="categories" id="categoriesRow"></div>
+        <!-- STATS BAR -->
+        <div class="stats-bar" id="statsBar">
+            <div class="stat-mini">
+                <div class="value pulse" id="statSellers">—</div>
+                <div class="label">Продавцов</div>
+            </div>
+            <div class="stat-mini">
+                <div class="value pulse" id="statReviews">—</div>
+                <div class="label">Отзывов</div>
+            </div>
+            <div class="stat-mini">
+                <div class="value pulse" id="statBuyers">—</div>
+                <div class="label">Покупателей</div>
+            </div>
+        </div>
         
-        <!-- Счётчик -->
-        <div class="results-count" id="resultsCount"></div>
+        <!-- NAVIGATION -->
+        <div class="nav-bar">
+            <button class="nav-btn active" id="navCat" onclick="showPage('catalog')">🏪 Каталог</button>
+            <button class="nav-btn" id="navAdd" onclick="showPage('add')">➕ Магазин</button>
+            <button class="nav-btn" id="navTop" onclick="showTop()">🏆 ТОП</button>
+        </div>
         
-        <!-- Список -->
-        <div id="sellersList"></div>
+        <!-- PAGE: CATALOG -->
+        <div id="pageCatalog">
+            <!-- SEARCH -->
+            <div class="search-container">
+                <input type="text" class="search-input" id="searchInput" placeholder="🔍 Поиск по названию или @username..." oninput="onSearchInput()">
+                <button class="search-clear" id="searchClear" onclick="clearSearch()">✕</button>
+            </div>
+            
+            <!-- CATEGORIES -->
+            <div class="categories-scroll" id="categoriesRow"></div>
+            
+            <!-- RESULTS -->
+            <div class="results-header">
+                <div class="results-count">Найдено: <span id="resultsNum">0</span> продавцов</div>
+            </div>
+            
+            <!-- SELLERS LIST -->
+            <div id="sellersList"></div>
+            
+            <!-- LOAD MORE -->
+            <button class="load-more-btn" id="loadMoreBtn" style="display:none;" onclick="loadMore()">
+                📥 Показать ещё
+            </button>
+        </div>
         
-        <!-- Загрузить ещё -->
-        <button class="load-more" id="loadMoreBtn" style="display:none;" onclick="loadMore()">📥 Показать ещё</button>
-    </div>
-    
-    <!-- СТРАНИЦА ПРОДАВЦА -->
-    <div id="pageSeller" style="display:none;">
-        <button class="back-btn" onclick="backToCatalog()">← Назад к каталогу</button>
-        <div id="sellerContent"></div>
-    </div>
-    
-    <!-- СТРАНИЦА ДОБАВЛЕНИЯ МАГАЗИНА -->
-    <div id="pageAdd" style="display:none;">
-        <h2 style="text-align:center;margin-bottom:16px;">➕ Добавить магазин</h2>
-        <p style="font-size:13px;color:var(--hint);text-align:center;margin-bottom:16px;">
-            Для регистрации магазина используйте бота в Telegram.<br>
-            Откройте @TrustGram_bot и нажмите /register
-        </p>
-        <button class="btn-primary" onclick="openBot()">🤖 Открыть бота</button>
-        <button class="btn-secondary" style="margin-top:8px;" onclick="showCatalog()">← Назад</button>
-    </div>
-    
-    <!-- МОДАЛЬНОЕ ОКНО ДОБАВЛЕНИЯ -->
-    <div class="modal-overlay" id="addModal">
-        <div class="modal">
-            <h2>➕ Добавить магазин</h2>
-            <label>Название магазина</label>
-            <input type="text" id="addName" placeholder="Мой магазин">
-            <label>@username канала</label>
-            <input type="text" id="addUsername" placeholder="@my_shop">
-            <label>Категория</label>
-            <select id="addCategory"></select>
-            <label>Описание</label>
-            <input type="text" id="addDesc" placeholder="Краткое описание">
-            <button class="btn-primary" onclick="submitShop()">✅ Зарегистрировать</button>
-            <button class="btn-secondary" onclick="closeModal()">❌ Отмена</button>
+        <!-- PAGE: SELLER DETAIL -->
+        <div id="pageSeller" style="display:none;"></div>
+        
+        <!-- PAGE: TOP -->
+        <div id="pageTop" style="display:none;"></div>
+        
+        <!-- PAGE: ADD SHOP -->
+        <div id="pageAdd" style="display:none;">
+            <div class="add-page">
+                <div class="add-icon">🏪</div>
+                <div class="add-title">Добавьте свой магазин</div>
+                <div class="add-desc">
+                    Зарегистрируйте магазин через нашего бота в Telegram.<br>
+                    Это бесплатно и займёт меньше минуты!
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="openBot()">🤖 Открыть бота</button>
+                    <button class="btn btn-outline" onclick="showPage('catalog')">← Вернуться в каталог</button>
+                </div>
+            </div>
         </div>
     </div>
     
@@ -242,11 +794,23 @@
         let currentSearch = '';
         let totalPages = 1;
         let categories = [];
+        let allReviews = [];
+        let currentSellerData = null;
         
-        // ========== ИНИЦИАЛИЗАЦИЯ ==========
+        // ========== INIT ==========
         async function init() {
-            await loadCategories();
-            await loadSellers();
+            await Promise.all([loadStats(), loadCategories(), loadSellers()]);
+        }
+        
+        async function loadStats() {
+            try {
+                const res = await fetch(`${API_URL}/api/stats`);
+                const data = await res.json();
+                document.getElementById('statSellers').textContent = data.total_sellers || 0;
+                document.getElementById('statReviews').textContent = data.total_reviews || 0;
+                document.getElementById('statBuyers').textContent = data.total_buyers || 0;
+                document.querySelectorAll('.pulse').forEach(el => el.classList.remove('pulse'));
+            } catch(e) { console.error('Stats error:', e); }
         }
         
         async function loadCategories() {
@@ -255,111 +819,94 @@
                 const data = await res.json();
                 categories = data.categories || [];
                 renderCategories();
-                
-                // Заполняем select в модалке
-                const select = document.getElementById('addCategory');
-                select.innerHTML = categories.filter(c => c.id !== 'all').map(c => 
-                    `<option value="${c.id}">${c.emoji} ${c.name}</option>`
-                ).join('');
-            } catch(e) {
-                console.error('Ошибка загрузки категорий:', e);
-            }
+            } catch(e) { console.error('Categories error:', e); }
         }
         
         function renderCategories() {
-            const row = document.getElementById('categoriesRow');
-            row.innerHTML = categories.map(c => 
-                `<button class="cat-btn ${c.id === currentCategory ? 'active' : ''}" onclick="selectCategory('${c.id}')">${c.emoji} ${c.name}</button>`
+            document.getElementById('categoriesRow').innerHTML = categories.map(c =>
+                `<div class="cat-chip ${c.id === currentCategory ? 'active' : ''}" onclick="selectCategory('${c.id}')">${c.emoji} ${c.name}</div>`
             ).join('');
         }
         
         function selectCategory(catId) {
             currentCategory = catId;
             currentPage = 1;
-            currentSearch = document.getElementById('searchInput').value;
             renderCategories();
             loadSellers();
+            document.getElementById('sellersList').scrollIntoView({ behavior: 'smooth' });
         }
         
-        // ========== ПОИСК ==========
-        function onSearch() {
+        // ========== SEARCH ==========
+        function onSearchInput() {
+            const val = document.getElementById('searchInput').value;
+            document.getElementById('searchClear').classList.toggle('visible', val.length > 0);
             clearTimeout(window.searchTimeout);
             window.searchTimeout = setTimeout(() => {
-                currentSearch = document.getElementById('searchInput').value;
+                currentSearch = val;
                 currentPage = 1;
                 loadSellers();
-            }, 500);
+            }, 400);
         }
         
-        function doSearch() {
-            currentSearch = document.getElementById('searchInput').value;
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('searchClear').classList.remove('visible');
+            currentSearch = '';
             currentPage = 1;
             loadSellers();
         }
         
-        // ========== ЗАГРУЗКА ПРОДАВЦОВ ==========
+        // ========== LOAD SELLERS ==========
         async function loadSellers() {
             const list = document.getElementById('sellersList');
             if (currentPage === 1) {
-                list.innerHTML = '<div class="loading"><div class="spinner"></div><div>Загрузка...</div></div>';
+                list.innerHTML = '<div class="loading-container"><div class="spinner"></div><div class="loading-text">Загрузка продавцов...</div></div>';
             }
             
             try {
-                const params = new URLSearchParams({
-                    category: currentCategory,
-                    search: currentSearch,
-                    page: currentPage,
-                    limit: 20
-                });
-                
+                const params = new URLSearchParams({ category: currentCategory, search: currentSearch, page: currentPage, limit: 20 });
                 const res = await fetch(`${API_URL}/api/sellers?${params}`);
                 const data = await res.json();
                 
                 totalPages = data.total_pages;
-                
-                document.getElementById('resultsCount').textContent = 
-                    `Найдено: ${data.total} продавцов`;
+                document.getElementById('resultsNum').textContent = data.total;
                 
                 const loadMoreBtn = document.getElementById('loadMoreBtn');
                 loadMoreBtn.style.display = data.has_more ? 'block' : 'none';
                 
                 if (data.sellers.length === 0 && currentPage === 1) {
-                    list.innerHTML = '<div class="empty"><div class="empty-icon">🔍</div><div>Ничего не найдено</div></div>';
+                    list.innerHTML = '<div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-title">Ничего не найдено</div><div class="empty-desc">Попробуйте изменить запрос или категорию</div></div>';
                     return;
                 }
                 
                 let html = currentPage === 1 ? '' : list.innerHTML;
                 
                 data.sellers.forEach(s => {
-                    const tierNames = { free: 'Бесплатный', pro: '⭐ PRO', business: '👑 Бизнес' };
                     html += `
                         <div class="seller-card" onclick="openSeller(${s.id})">
-                            <div class="seller-top">
-                                <div>
+                            <div class="seller-card-top">
+                                <div class="seller-info">
                                     <div class="seller-name">${s.name || 'Без названия'}</div>
                                     ${s.username ? `<div class="seller-username">@${s.username}</div>` : ''}
                                 </div>
-                                <span class="seller-tier tier-${s.tier || 'free'}">${tierNames[s.tier] || 'Бесплатный'}</span>
+                                <span class="seller-tier tier-${s.tier || 'free'}">${(s.tier || 'free').toUpperCase()}</span>
                             </div>
-                            <div class="seller-rating">
+                            <div class="seller-rating-row">
                                 <span class="seller-stars">${getStars(s.rating)}</span>
                                 <span class="seller-rating-num">${(s.rating || 0).toFixed(1)}</span>
                             </div>
-                            <div class="seller-stats">
-                                <span>📝 ${s.total_reviews || 0} отзывов</span>
-                                <span>✅ ${s.verified_reviews || 0} проверенных</span>
-                                <span>🛡 ${Math.round(s.trust_score || 0)}% доверия</span>
+                            <div class="seller-stats-row">
+                                <span class="seller-stat"><span class="dot dot-green"></span> ${s.total_reviews || 0} отзывов</span>
+                                <span class="seller-stat"><span class="dot dot-purple"></span> ${Math.round(s.trust_score || 0)}% доверия</span>
                             </div>
-                            <div class="seller-category">${s.category_name || '📦 Другое'}</div>
+                            <div class="seller-category-tag">${s.category_name || '📦 Другое'}</div>
                         </div>`;
                 });
                 
                 list.innerHTML = html;
             } catch(e) {
-                console.error('Ошибка загрузки:', e);
-                if (currentPage === 1) {
-                    list.innerHTML = '<div class="empty"><div class="empty-icon">❌</div><div>Ошибка загрузки</div></div>';
-                }
+                console.error('Load error:', e);
+                if (currentPage === 1) list.innerHTML = '<div class="empty-state"><div class="empty-icon">❌</div><div class="empty-title">Ошибка загрузки</div></div>';
             }
         }
         
@@ -368,121 +915,154 @@
             loadSellers();
         }
         
-        // ========== ПРОСМОТР ПРОДАВЦА ==========
+        // ========== SELLER DETAIL ==========
         async function openSeller(id) {
-            document.getElementById('pageCatalog').style.display = 'none';
-            document.getElementById('pageAdd').style.display = 'none';
-            document.getElementById('pageSeller').style.display = 'block';
-            
-            const content = document.getElementById('sellerContent');
-            content.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+            showPage('seller');
+            const page = document.getElementById('pageSeller');
+            page.innerHTML = '<div class="loading-container"><div class="spinner"></div></div>';
             
             try {
                 const res = await fetch(`${API_URL}/api/seller/${id}`);
                 const data = await res.json();
+                if (data.error) { page.innerHTML = `<div class="empty-state"><div class="empty-icon">❌</div><div>${data.error}</div></div>`; return; }
                 
-                if (data.error) {
-                    content.innerHTML = `<div class="empty"><div class="empty-icon">❌</div><div>${data.error}</div></div>`;
-                    return;
-                }
+                currentSellerData = data;
+                allReviews = data.reviews || [];
                 
-                const tierNames = { free: 'Бесплатный', pro: '⭐ PRO', business: '👑 Бизнес' };
                 const tier = data.subscription_tier || 'free';
-                const sent = data.sentiment || { positive: 0, neutral: 0, negative: 0 };
+                const tierNames = { free: 'Бесплатный', pro: '⭐ PRO', business: '👑 Бизнес' };
                 
                 let html = `
-                    <div class="card" style="background:var(--card);border-radius:16px;padding:20px;margin-bottom:16px;">
-                        <div style="text-align:center;">
-                            <span class="seller-tier tier-${tier}" style="font-size:12px;">${tierNames[tier] || 'Бесплатный'}</span>
-                        </div>
+                    <button class="back-button" onclick="showPage('catalog')">← Назад</button>
+                    <div class="profile-card">
+                        <span class="profile-tier tier-${tier}">${tierNames[tier] || 'Бесплатный'}</span>
                         <div class="rating-big">${(data.rating || 0).toFixed(1)}</div>
-                        <div class="stars-row">${getStars(data.rating || 0)}</div>
-                        <div style="text-align:center;font-size:12px;color:var(--hint);margin-top:4px;">
-                            На основе ${data.total_reviews || 0} отзывов
-                        </div>
-                        <div class="stats-row">
-                            <div class="stat-item">
-                                <div class="stat-value">${data.total_reviews || 0}</div>
-                                <div class="stat-label">Отзывов</div>
-                            </div>
-                            <div class="stat-item">
-                                <div class="stat-value">${data.total_reviews > 0 ? Math.round((data.verified_reviews / data.total_reviews) * 100) : 0}%</div>
-                                <div class="stat-label">Проверенных</div>
-                            </div>
-                            <div class="stat-item">
-                                <div class="stat-value">${Math.round(data.trust_score || 0)}%</div>
-                                <div class="stat-label">Доверие</div>
-                            </div>
+                        <div class="rating-stars-big">${getStars(data.rating || 0)}</div>
+                        <div class="rating-based">На основе ${data.total_reviews || 0} отзывов</div>
+                        <div class="profile-stats">
+                            <div class="profile-stat"><div class="val">${data.total_reviews || 0}</div><div class="lbl">Отзывов</div></div>
+                            <div class="profile-stat"><div class="val">${data.total_reviews > 0 ? Math.round((data.verified_reviews / data.total_reviews) * 100) : 0}%</div><div class="lbl">Проверенных</div></div>
+                            <div class="profile-stat"><div class="val">${Math.round(data.trust_score || 0)}%</div><div class="lbl">Доверие</div></div>
                         </div>
                     </div>
                     
-                    <div style="font-size:18px;font-weight:600;margin-bottom:12px;">📝 Отзывы (${data.reviews ? data.reviews.length : 0})</div>`;
+                    <div class="filter-tabs">
+                        <div class="filter-tab active" onclick="filterSellerReviews('all', this)">Все</div>
+                        <div class="filter-tab" onclick="filterSellerReviews('positive', this)">😊 Хорошие</div>
+                        <div class="filter-tab" onclick="filterSellerReviews('negative', this)">😞 Плохие</div>
+                    </div>
+                    
+                    <div id="sellerReviewsList"></div>`;
                 
-                if (data.reviews && data.reviews.length > 0) {
-                    data.reviews.forEach(r => {
-                        const sc = r.sentiment === 'positive' ? 'tag-pos' : (r.sentiment === 'negative' ? 'tag-neg' : 'tag-neu');
-                        const se = r.sentiment === 'positive' ? '😊' : (r.sentiment === 'negative' ? '😞' : '😐');
-                        const st = r.sentiment === 'positive' ? 'Положительный' : (r.sentiment === 'negative' ? 'Отрицательный' : 'Нейтральный');
-                        
-                        html += `
-                            <div class="review-card" style="${r.is_suspicious ? 'opacity:0.7;' : ''}">
-                                <div class="review-top">
-                                    <span class="review-author">${r.author || 'Аноним'}</span>
-                                    <span class="badge ${r.verified ? 'badge-ok' : 'badge-no'}">${r.verified ? '✅ Проверен' : '⚠️ Не проверен'}</span>
-                                </div>
-                                <div class="review-stars">${getStars(r.rating)}</div>
-                                ${r.text ? `<div class="review-text">${r.text}</div>` : ''}
-                                <span class="sentiment-tag ${sc}">${se} ${st}</span>
-                                <div class="review-date">${r.date || ''}</div>
-                            </div>`;
-                    });
-                } else {
-                    html += '<div class="empty"><div>📝</div><div>Пока нет отзывов</div></div>';
-                }
-                
-                content.innerHTML = html;
-                
-                // Скроллим наверх
+                page.innerHTML = html;
+                renderSellerReviews(allReviews);
                 window.scrollTo(0, 0);
             } catch(e) {
-                content.innerHTML = '<div class="empty"><div class="empty-icon">❌</div><div>Ошибка загрузки</div></div>';
+                page.innerHTML = '<div class="empty-state"><div class="empty-icon">❌</div><div>Ошибка загрузки</div></div>';
             }
         }
         
-        function backToCatalog() {
-            document.getElementById('pageSeller').style.display = 'none';
-            document.getElementById('pageAdd').style.display = 'none';
-            document.getElementById('pageCatalog').style.display = 'block';
-            document.getElementById('navCatalog').classList.add('active');
-            document.getElementById('navAdd').classList.remove('active');
+        function filterSellerReviews(filter, el) {
+            document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+            el.classList.add('active');
+            
+            let filtered;
+            if (filter === 'all') filtered = allReviews;
+            else if (filter === 'positive') filtered = allReviews.filter(r => r.rating >= 4);
+            else filtered = allReviews.filter(r => r.rating <= 2);
+            
+            renderSellerReviews(filtered);
         }
         
-        // ========== ДОБАВЛЕНИЕ МАГАЗИНА ==========
-        function showAddShop() {
-            document.getElementById('pageCatalog').style.display = 'none';
-            document.getElementById('pageSeller').style.display = 'none';
-            document.getElementById('pageAdd').style.display = 'block';
-            document.getElementById('navCatalog').classList.remove('active');
-            document.getElementById('navAdd').classList.add('active');
+        function renderSellerReviews(reviews) {
+            const container = document.getElementById('sellerReviewsList');
+            if (!container) return;
+            
+            if (reviews.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-icon">📝</div><div class="empty-title">Нет отзывов</div></div>';
+                return;
+            }
+            
+            container.innerHTML = reviews.map(r => {
+                const sc = r.sentiment === 'positive' ? 'sentiment-positive' : (r.sentiment === 'negative' ? 'sentiment-negative' : 'sentiment-neutral');
+                const se = r.sentiment === 'positive' ? '😊' : (r.sentiment === 'negative' ? '😞' : '😐');
+                const st = r.sentiment === 'positive' ? 'Хороший' : (r.sentiment === 'negative' ? 'Плохой' : 'Средний');
+                
+                return `
+                    <div class="review-card ${r.is_suspicious ? 'suspicious' : ''}">
+                        <div class="review-header">
+                            <span class="review-author">${r.author || 'Аноним'}</span>
+                            <span class="review-badge ${r.verified ? 'badge-verified' : 'badge-pending'}">${r.verified ? '✅ Проверен' : '⏳ На проверке'}</span>
+                        </div>
+                        <div class="review-stars-row">${getStars(r.rating)}</div>
+                        ${r.text ? `<div class="review-text">${r.text}</div>` : ''}
+                        <div class="review-footer">
+                            <span class="review-date">${r.date || ''}</span>
+                            <span class="sentiment-badge ${sc}">${se} ${st}</span>
+                        </div>
+                    </div>`;
+            }).join('');
         }
         
-        function showCatalog() {
-            document.getElementById('pageSeller').style.display = 'none';
-            document.getElementById('pageAdd').style.display = 'none';
-            document.getElementById('pageCatalog').style.display = 'block';
-            document.getElementById('navCatalog').classList.add('active');
-            document.getElementById('navAdd').classList.remove('active');
+        // ========== TOP ==========
+        async function showTop() {
+            showPage('top');
+            const page = document.getElementById('pageTop');
+            page.innerHTML = '<div class="loading-container"><div class="spinner"></div></div>';
+            
+            try {
+                const res = await fetch(`${API_URL}/api/top?limit=20`);
+                const sellers = await res.json();
+                
+                if (sellers.length === 0) {
+                    page.innerHTML = '<div class="empty-state"><div class="empty-icon">🏆</div><div class="empty-title">Пока никого нет</div><div class="empty-desc">Станьте первым продавцом!</div></div>';
+                    return;
+                }
+                
+                const medals = ['🥇', '🥈', '🥉'];
+                page.innerHTML = `
+                    <div style="margin-bottom:16px;font-size:20px;font-weight:700;text-align:center;">🏆 ТОП-20 продавцов</div>
+                    ${sellers.map((s, i) => `
+                        <div class="seller-card" onclick="openSeller(${s.id})">
+                            <div class="seller-card-top">
+                                <div class="seller-info">
+                                    <div class="seller-name">${medals[i] || `${i+1}.`} ${s.channel_title || 'Без названия'}</div>
+                                    ${s.channel_username ? `<div class="seller-username">@${s.channel_username}</div>` : ''}
+                                </div>
+                            </div>
+                            <div class="seller-rating-row">
+                                <span class="seller-stars">${getStars(s.public_rating || 0)}</span>
+                                <span class="seller-rating-num">${(s.public_rating || 0).toFixed(1)}</span>
+                            </div>
+                            <div class="seller-stats-row">
+                                <span class="seller-stat"><span class="dot dot-green"></span> ${s.total_reviews || 0} отзывов</span>
+                            </div>
+                        </div>
+                    `).join('')}`;
+            } catch(e) {
+                page.innerHTML = '<div class="empty-state"><div class="empty-icon">❌</div><div>Ошибка</div></div>';
+            }
+        }
+        
+        // ========== NAVIGATION ==========
+        function showPage(page) {
+            document.getElementById('pageCatalog').style.display = page === 'catalog' ? 'block' : 'none';
+            document.getElementById('pageSeller').style.display = page === 'seller' ? 'block' : 'none';
+            document.getElementById('pageTop').style.display = page === 'top' ? 'block' : 'none';
+            document.getElementById('pageAdd').style.display = page === 'add' ? 'block' : 'none';
+            
+            document.getElementById('navCat').classList.toggle('active', page === 'catalog' || page === 'seller');
+            document.getElementById('navAdd').classList.toggle('active', page === 'add');
+            document.getElementById('navTop').classList.toggle('active', page === 'top');
+            
+            window.scrollTo(0, 0);
         }
         
         function openBot() {
             tg.openTelegramLink('https://t.me/TrustGram_bot');
         }
         
-        function closeModal() {
-            document.getElementById('addModal').classList.remove('show');
-        }
-        
-        // ========== ВСПОМОГАТЕЛЬНЫЕ ==========
+        // ========== HELPERS ==========
         function getStars(rating) {
             const r = rating || 0;
             const full = Math.floor(r);
@@ -491,7 +1071,7 @@
             return '⭐'.repeat(full) + (half ? '✨' : '') + '☆'.repeat(empty);
         }
         
-        // ========== ЗАПУСК ==========
+        // ========== START ==========
         init();
     </script>
 </body>
