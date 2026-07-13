@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>TrustGram — Каталог продавцов</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg: #1a1a2e; --text: #ffffff; --hint: #a0a0b0;
+            --link: #6c5ce7; --card: #16213e; --star: #ffd700;
+            --positive: #2ecc71; --negative: #e74c3c; --neutral: #f39c12;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg); color: var(--text); padding: 16px; line-height: 1.5;
+            max-width: 600px; margin: 0 auto;
+        }
+        
+        /* Заголовок */
+        .header { text-align: center; margin-bottom: 16px; }
+        .header h1 { font-size: 22px; color: var(--link); }
+        
+        /* Поиск */
+        .search-box {
+            display: flex; gap: 8px; margin-bottom: 16px;
+        }
+        .search-input {
+            flex: 1; padding: 12px 16px; border-radius: 12px; border: none;
+            background: var(--card); color: var(--text); font-size: 14px;
+            outline: none;
+        }
+        .search-input::placeholder { color: var(--hint); }
+        .search-btn {
+            padding: 12px 16px; border-radius: 12px; border: none;
+            background: var(--link); color: #fff; font-size: 14px; cursor: pointer;
+            font-weight: 600;
+        }
+        
+        /* Категории */
+        .categories {
+            display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto;
+            padding-bottom: 4px; -webkit-overflow-scrolling: touch;
+        }
+        .categories::-webkit-scrollbar { display: none; }
+        .cat-btn {
+            padding: 8px 14px; border-radius: 20px; border: none;
+            background: var(--card); color: var(--hint); font-size: 13px;
+            white-space: nowrap; cursor: pointer; transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .cat-btn.active { background: var(--link); color: #fff; }
+        
+        /* Счётчик */
+        .results-count {
+            font-size: 13px; color: var(--hint); margin-bottom: 12px;
+        }
+        
+        /* Карточка продавца */
+        .seller-card {
+            background: var(--card); border-radius: 16px; padding: 16px;
+            margin-bottom: 12px; cursor: pointer; transition: transform 0.2s;
+        }
+        .seller-card:active { transform: scale(0.98); }
+        .seller-top { display: flex; justify-content: space-between; align-items: flex-start; }
+        .seller-name { font-weight: 600; font-size: 15px; }
+        .seller-username { font-size: 12px; color: var(--link); }
+        .seller-rating { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+        .seller-stars { color: var(--star); font-size: 14px; }
+        .seller-rating-num { font-weight: bold; font-size: 14px; }
+        .seller-stats { display: flex; gap: 16px; margin-top: 8px; font-size: 12px; color: var(--hint); }
+        .seller-category {
+            display: inline-block; font-size: 10px; padding: 2px 8px;
+            border-radius: 10px; background: var(--link); color: #fff;
+            margin-top: 6px;
+        }
+        .seller-tier {
+            font-size: 10px; padding: 3px 8px; border-radius: 10px; font-weight: 600;
+        }
+        .tier-free { background: #a0a0b020; color: #a0a0b0; }
+        .tier-pro { background: #6c5ce720; color: #6c5ce7; }
+        .tier-business { background: #ffd70020; color: #ffd700; }
+        
+        /* Загрузка */
+        .loading { text-align: center; padding: 40px; color: var(--hint); }
+        .spinner {
+            display: inline-block; width: 30px; height: 30px;
+            border: 3px solid var(--hint); border-top-color: var(--link);
+            border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 10px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        /* Кнопка "Показать ещё" */
+        .load-more {
+            width: 100%; padding: 14px; border-radius: 12px; border: 2px dashed var(--hint);
+            background: transparent; color: var(--hint); font-size: 14px;
+            cursor: pointer; margin-top: 8px;
+        }
+        
+        /* Пусто */
+        .empty { text-align: center; padding: 40px; color: var(--hint); }
+        .empty-icon { font-size: 48px; margin-bottom: 12px; }
+        
+        /* Навигация */
+        .nav-bar {
+            display: flex; gap: 8px; margin-bottom: 16px;
+            position: sticky; top: 0; background: var(--bg); padding: 8px 0; z-index: 10;
+        }
+        .nav-btn {
+            flex: 1; padding: 10px; text-align: center; border-radius: 10px;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+            background: var(--card); color: var(--hint);
+        }
+        .nav-btn.active { background: var(--link); color: #fff; }
+        
+        /* Модальное окно */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.7); z-index: 100; justify-content: center;
+            align-items: center; padding: 20px;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal {
+            background: var(--bg); border-radius: 16px; padding: 20px;
+            width: 100%; max-width: 400px; max-height: 80vh; overflow-y: auto;
+        }
+        .modal h2 { font-size: 18px; margin-bottom: 16px; text-align: center; }
+        .modal label { display: block; font-size: 13px; color: var(--hint); margin-bottom: 4px; }
+        .modal input, .modal select {
+            width: 100%; padding: 12px; border-radius: 10px; border: none;
+            background: var(--card); color: var(--text); font-size: 14px;
+            margin-bottom: 12px; outline: none;
+        }
+        .modal button {
+            width: 100%; padding: 14px; border-radius: 12px; border: none;
+            font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 8px;
+        }
+        .btn-primary { background: var(--link); color: #fff; }
+        .btn-secondary { background: var(--card); color: var(--hint); }
+        
+        /* Страница продавца */
+        .back-btn {
+            background: none; border: none; color: var(--link); font-size: 16px;
+            cursor: pointer; padding: 8px 0; margin-bottom: 12px;
+        }
+        .rating-big { font-size: 52px; font-weight: bold; text-align: center; color: var(--star); }
+        .stars-row { text-align: center; font-size: 22px; color: var(--star); margin: 6px 0; }
+        .stats-row { display: flex; justify-content: space-around; margin: 16px 0; }
+        .stat-item { text-align: center; }
+        .stat-value { font-size: 18px; font-weight: bold; }
+        .stat-label { font-size: 11px; color: var(--hint); }
+        .review-card {
+            background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 10px;
+        }
+        .review-top { display: flex; justify-content: space-between; align-items: center; }
+        .review-author { font-weight: 500; font-size: 14px; }
+        .badge { font-size: 10px; padding: 3px 8px; border-radius: 10px; }
+        .badge-ok { background: #2ecc7120; color: var(--positive); }
+        .badge-no { background: #e74c3c20; color: var(--negative); }
+        .review-stars { color: var(--star); font-size: 13px; margin: 4px 0; }
+        .review-text { font-size: 13px; margin: 6px 0; }
+        .review-date { font-size: 10px; color: var(--hint); }
+        .sentiment-tag { display: inline-block; font-size: 10px; padding: 3px 8px; border-radius: 10px; }
+        .tag-pos { background: #2ecc7120; color: var(--positive); }
+        .tag-neu { background: #f39c1220; color: var(--neutral); }
+        .tag-neg { background: #e74c3c20; color: var(--negative); }
+    </style>
+</head>
+<body>
+    <!-- Навигация -->
+    <div class="nav-bar">
+        <div class="nav-btn active" onclick="showCatalog()" id="navCatalog">🏪 Каталог</div>
+        <div class="nav-btn" onclick="showAddShop()" id="navAdd">➕ Добавить</div>
+    </div>
+    
+    <!-- СТРАНИЦА КАТАЛОГА -->
+    <div id="pageCatalog">
+        <!-- Поиск -->
+        <div class="search-box">
+            <input type="text" class="search-input" id="searchInput" placeholder="Поиск по названию или @username..." oninput="onSearch()">
+            <button class="search-btn" onclick="doSearch()">🔍</button>
+        </div>
+        
+        <!-- Категории -->
+        <div class="categories" id="categoriesRow"></div>
+        
+        <!-- Счётчик -->
+        <div class="results-count" id="resultsCount"></div>
+        
+        <!-- Список -->
+        <div id="sellersList"></div>
+        
+        <!-- Загрузить ещё -->
+        <button class="load-more" id="loadMoreBtn" style="display:none;" onclick="loadMore()">📥 Показать ещё</button>
+    </div>
+    
+    <!-- СТРАНИЦА ПРОДАВЦА -->
+    <div id="pageSeller" style="display:none;">
+        <button class="back-btn" onclick="backToCatalog()">← Назад к каталогу</button>
+        <div id="sellerContent"></div>
+    </div>
+    
+    <!-- СТРАНИЦА ДОБАВЛЕНИЯ МАГАЗИНА -->
+    <div id="pageAdd" style="display:none;">
+        <h2 style="text-align:center;margin-bottom:16px;">➕ Добавить магазин</h2>
+        <p style="font-size:13px;color:var(--hint);text-align:center;margin-bottom:16px;">
+            Для регистрации магазина используйте бота в Telegram.<br>
+            Откройте @TrustGram_bot и нажмите /register
+        </p>
+        <button class="btn-primary" onclick="openBot()">🤖 Открыть бота</button>
+        <button class="btn-secondary" style="margin-top:8px;" onclick="showCatalog()">← Назад</button>
+    </div>
+    
+    <!-- МОДАЛЬНОЕ ОКНО ДОБАВЛЕНИЯ -->
+    <div class="modal-overlay" id="addModal">
+        <div class="modal">
+            <h2>➕ Добавить магазин</h2>
+            <label>Название магазина</label>
+            <input type="text" id="addName" placeholder="Мой магазин">
+            <label>@username канала</label>
+            <input type="text" id="addUsername" placeholder="@my_shop">
+            <label>Категория</label>
+            <select id="addCategory"></select>
+            <label>Описание</label>
+            <input type="text" id="addDesc" placeholder="Краткое описание">
+            <button class="btn-primary" onclick="submitShop()">✅ Зарегистрировать</button>
+            <button class="btn-secondary" onclick="closeModal()">❌ Отмена</button>
+        </div>
+    </div>
+    
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.ready();
+        tg.setHeaderColor('secondary_bg_color');
+        
+        const API_URL = 'http://localhost:8000';
+        
+        let currentCategory = 'all';
+        let currentPage = 1;
+        let currentSearch = '';
+        let totalPages = 1;
+        let categories = [];
+        
+        // ========== ИНИЦИАЛИЗАЦИЯ ==========
+        async function init() {
+            await loadCategories();
+            await loadSellers();
+        }
+        
+        async function loadCategories() {
+            try {
+                const res = await fetch(`${API_URL}/api/categories`);
+                const data = await res.json();
+                categories = data.categories || [];
+                renderCategories();
+                
+                // Заполняем select в модалке
+                const select = document.getElementById('addCategory');
+                select.innerHTML = categories.filter(c => c.id !== 'all').map(c => 
+                    `<option value="${c.id}">${c.emoji} ${c.name}</option>`
+                ).join('');
+            } catch(e) {
+                console.error('Ошибка загрузки категорий:', e);
+            }
+        }
+        
+        function renderCategories() {
+            const row = document.getElementById('categoriesRow');
+            row.innerHTML = categories.map(c => 
+                `<button class="cat-btn ${c.id === currentCategory ? 'active' : ''}" onclick="selectCategory('${c.id}')">${c.emoji} ${c.name}</button>`
+            ).join('');
+        }
+        
+        function selectCategory(catId) {
+            currentCategory = catId;
+            currentPage = 1;
+            currentSearch = document.getElementById('searchInput').value;
+            renderCategories();
+            loadSellers();
+        }
+        
+        // ========== ПОИСК ==========
+        function onSearch() {
+            clearTimeout(window.searchTimeout);
+            window.searchTimeout = setTimeout(() => {
+                currentSearch = document.getElementById('searchInput').value;
+                currentPage = 1;
+                loadSellers();
+            }, 500);
+        }
+        
+        function doSearch() {
+            currentSearch = document.getElementById('searchInput').value;
+            currentPage = 1;
+            loadSellers();
+        }
+        
+        // ========== ЗАГРУЗКА ПРОДАВЦОВ ==========
+        async function loadSellers() {
+            const list = document.getElementById('sellersList');
+            if (currentPage === 1) {
+                list.innerHTML = '<div class="loading"><div class="spinner"></div><div>Загрузка...</div></div>';
+            }
+            
+            try {
+                const params = new URLSearchParams({
+                    category: currentCategory,
+                    search: currentSearch,
+                    page: currentPage,
+                    limit: 20
+                });
+                
+                const res = await fetch(`${API_URL}/api/sellers?${params}`);
+                const data = await res.json();
+                
+                totalPages = data.total_pages;
+                
+                document.getElementById('resultsCount').textContent = 
+                    `Найдено: ${data.total} продавцов`;
+                
+                const loadMoreBtn = document.getElementById('loadMoreBtn');
+                loadMoreBtn.style.display = data.has_more ? 'block' : 'none';
+                
+                if (data.sellers.length === 0 && currentPage === 1) {
+                    list.innerHTML = '<div class="empty"><div class="empty-icon">🔍</div><div>Ничего не найдено</div></div>';
+                    return;
+                }
+                
+                let html = currentPage === 1 ? '' : list.innerHTML;
+                
+                data.sellers.forEach(s => {
+                    const tierNames = { free: 'Бесплатный', pro: '⭐ PRO', business: '👑 Бизнес' };
+                    html += `
+                        <div class="seller-card" onclick="openSeller(${s.id})">
+                            <div class="seller-top">
+                                <div>
+                                    <div class="seller-name">${s.name || 'Без названия'}</div>
+                                    ${s.username ? `<div class="seller-username">@${s.username}</div>` : ''}
+                                </div>
+                                <span class="seller-tier tier-${s.tier || 'free'}">${tierNames[s.tier] || 'Бесплатный'}</span>
+                            </div>
+                            <div class="seller-rating">
+                                <span class="seller-stars">${getStars(s.rating)}</span>
+                                <span class="seller-rating-num">${(s.rating || 0).toFixed(1)}</span>
+                            </div>
+                            <div class="seller-stats">
+                                <span>📝 ${s.total_reviews || 0} отзывов</span>
+                                <span>✅ ${s.verified_reviews || 0} проверенных</span>
+                                <span>🛡 ${Math.round(s.trust_score || 0)}% доверия</span>
+                            </div>
+                            <div class="seller-category">${s.category_name || '📦 Другое'}</div>
+                        </div>`;
+                });
+                
+                list.innerHTML = html;
+            } catch(e) {
+                console.error('Ошибка загрузки:', e);
+                if (currentPage === 1) {
+                    list.innerHTML = '<div class="empty"><div class="empty-icon">❌</div><div>Ошибка загрузки</div></div>';
+                }
+            }
+        }
+        
+        function loadMore() {
+            currentPage++;
+            loadSellers();
+        }
+        
+        // ========== ПРОСМОТР ПРОДАВЦА ==========
+        async function openSeller(id) {
+            document.getElementById('pageCatalog').style.display = 'none';
+            document.getElementById('pageAdd').style.display = 'none';
+            document.getElementById('pageSeller').style.display = 'block';
+            
+            const content = document.getElementById('sellerContent');
+            content.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+            
+            try {
+                const res = await fetch(`${API_URL}/api/seller/${id}`);
+                const data = await res.json();
+                
+                if (data.error) {
+                    content.innerHTML = `<div class="empty"><div class="empty-icon">❌</div><div>${data.error}</div></div>`;
+                    return;
+                }
+                
+                const tierNames = { free: 'Бесплатный', pro: '⭐ PRO', business: '👑 Бизнес' };
+                const tier = data.subscription_tier || 'free';
+                const sent = data.sentiment || { positive: 0, neutral: 0, negative: 0 };
+                
+                let html = `
+                    <div class="card" style="background:var(--card);border-radius:16px;padding:20px;margin-bottom:16px;">
+                        <div style="text-align:center;">
+                            <span class="seller-tier tier-${tier}" style="font-size:12px;">${tierNames[tier] || 'Бесплатный'}</span>
+                        </div>
+                        <div class="rating-big">${(data.rating || 0).toFixed(1)}</div>
+                        <div class="stars-row">${getStars(data.rating || 0)}</div>
+                        <div style="text-align:center;font-size:12px;color:var(--hint);margin-top:4px;">
+                            На основе ${data.total_reviews || 0} отзывов
+                        </div>
+                        <div class="stats-row">
+                            <div class="stat-item">
+                                <div class="stat-value">${data.total_reviews || 0}</div>
+                                <div class="stat-label">Отзывов</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value">${data.total_reviews > 0 ? Math.round((data.verified_reviews / data.total_reviews) * 100) : 0}%</div>
+                                <div class="stat-label">Проверенных</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value">${Math.round(data.trust_score || 0)}%</div>
+                                <div class="stat-label">Доверие</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="font-size:18px;font-weight:600;margin-bottom:12px;">📝 Отзывы (${data.reviews ? data.reviews.length : 0})</div>`;
+                
+                if (data.reviews && data.reviews.length > 0) {
+                    data.reviews.forEach(r => {
+                        const sc = r.sentiment === 'positive' ? 'tag-pos' : (r.sentiment === 'negative' ? 'tag-neg' : 'tag-neu');
+                        const se = r.sentiment === 'positive' ? '😊' : (r.sentiment === 'negative' ? '😞' : '😐');
+                        const st = r.sentiment === 'positive' ? 'Положительный' : (r.sentiment === 'negative' ? 'Отрицательный' : 'Нейтральный');
+                        
+                        html += `
+                            <div class="review-card" style="${r.is_suspicious ? 'opacity:0.7;' : ''}">
+                                <div class="review-top">
+                                    <span class="review-author">${r.author || 'Аноним'}</span>
+                                    <span class="badge ${r.verified ? 'badge-ok' : 'badge-no'}">${r.verified ? '✅ Проверен' : '⚠️ Не проверен'}</span>
+                                </div>
+                                <div class="review-stars">${getStars(r.rating)}</div>
+                                ${r.text ? `<div class="review-text">${r.text}</div>` : ''}
+                                <span class="sentiment-tag ${sc}">${se} ${st}</span>
+                                <div class="review-date">${r.date || ''}</div>
+                            </div>`;
+                    });
+                } else {
+                    html += '<div class="empty"><div>📝</div><div>Пока нет отзывов</div></div>';
+                }
+                
+                content.innerHTML = html;
+                
+                // Скроллим наверх
+                window.scrollTo(0, 0);
+            } catch(e) {
+                content.innerHTML = '<div class="empty"><div class="empty-icon">❌</div><div>Ошибка загрузки</div></div>';
+            }
+        }
+        
+        function backToCatalog() {
+            document.getElementById('pageSeller').style.display = 'none';
+            document.getElementById('pageAdd').style.display = 'none';
+            document.getElementById('pageCatalog').style.display = 'block';
+            document.getElementById('navCatalog').classList.add('active');
+            document.getElementById('navAdd').classList.remove('active');
+        }
+        
+        // ========== ДОБАВЛЕНИЕ МАГАЗИНА ==========
+        function showAddShop() {
+            document.getElementById('pageCatalog').style.display = 'none';
+            document.getElementById('pageSeller').style.display = 'none';
+            document.getElementById('pageAdd').style.display = 'block';
+            document.getElementById('navCatalog').classList.remove('active');
+            document.getElementById('navAdd').classList.add('active');
+        }
+        
+        function showCatalog() {
+            document.getElementById('pageSeller').style.display = 'none';
+            document.getElementById('pageAdd').style.display = 'none';
+            document.getElementById('pageCatalog').style.display = 'block';
+            document.getElementById('navCatalog').classList.add('active');
+            document.getElementById('navAdd').classList.remove('active');
+        }
+        
+        function openBot() {
+            tg.openTelegramLink('https://t.me/TrustGram_bot');
+        }
+        
+        function closeModal() {
+            document.getElementById('addModal').classList.remove('show');
+        }
+        
+        // ========== ВСПОМОГАТЕЛЬНЫЕ ==========
+        function getStars(rating) {
+            const r = rating || 0;
+            const full = Math.floor(r);
+            const half = (r - full) >= 0.5;
+            const empty = 5 - full - (half ? 1 : 0);
+            return '⭐'.repeat(full) + (half ? '✨' : '') + '☆'.repeat(empty);
+        }
+        
+        // ========== ЗАПУСК ==========
+        init();
+    </script>
+</body>
+</html>
